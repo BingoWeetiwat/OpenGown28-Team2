@@ -86,7 +86,7 @@ body.gate #bar,body.film #bar{opacity:0;translate:0 30px;pointer-events:none}bod
 #tuneHint{display:none;position:absolute;left:0;right:0;bottom:0;background:#170c38f0;font-size:14px;text-align:center;padding:5px 4px;color:#ffe9b4;pointer-events:none}
 #tune.ask #tuneHint{display:block}#tune.ask{box-shadow:0 0 0 2px var(--gold),0 0 34px #ffc05a99}
 #tune.gone{display:none}
-body.gate #tune,body.film #tune{opacity:.001;pointer-events:none}
+body.gate #tune{opacity:.001;pointer-events:none}
 
 #genie{position:fixed;z-index:12;right:18px;bottom:max(14px,env(safe-area-inset-bottom));width:132px;transition:opacity .9s,translate .9s var(--ease);filter:drop-shadow(0 8px 16px #050212) drop-shadow(0 0 18px #ffb64a40)}
 #genie img{width:100%;display:block}#genie.rub{animation:rub .7s}
@@ -153,3 +153,6 @@ body.tail #film{opacity:1}
 body.tail #title{z-index:25}
 body.tail #book,body.settle #book{opacity:1}
 body.film #stage,body.tail #stage{z-index:22;pointer-events:none}body.tail #gl{z-index:23}
+
+/* the orchestra's player stays in view during the opening */
+body.film #tune,body.tail #tune{z-index:40;pointer-events:none}body.film #tuneBig{display:none}

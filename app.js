@@ -1,6 +1,7 @@
 'use strict';
 /* Open Gown 28 · Team 2 flipbook. Pages are untouched renders of the PDF; everything here is the platform around them. */
-const N = 15, SONG = 'eitDnP0_83k';
+const N = 15, SONG = 'eitDnP0_83k', SONG_AT = 44.6, // "On a magic carpet ride", the swell just before the hook
+  WISH = '-2L2nfZh4Ro', WISH_AT = 8.9; // 21st Century Orchestra: the full orchestra lands on the castle reveal (film 2.35 s)
 const TITLES = ['Policy', 'ระยะที่ 1', 'ระยะที่ 2', 'ระยะที่ 3', 'ระยะที่ 4', 'ระยะที่ 5', 'ระยะที่ 6', 'Keywords', 'ผู้สมัครคนที่ I', 'ผู้สมัครคนที่ II', 'เหตุผลในการสมัคร', 'Q1', 'Q1 (ต่อ)', 'Q2', 'Q2 (ต่อ)'];
 const $ = s => document.querySelector(s), B = document.body;
 const pad = n => String(n).padStart(2, '0');
@@ -16,7 +17,7 @@ const film = $('#film'); film.src = `video/intro-${shape}.mp4?v=1`; film.poster 
 /* ───────── sound effects ───────── */
 const Sfx = (() => {
   let ctx, out, on = true; const raw = {}, buf = {};
-  for (const n of ['intro', 'flip1', 'flip2', 'flip3', 'cover', 'spark', 'tick']) raw[n] = fetch(`audio/${n}.mp3`).then(r => r.arrayBuffer()).catch(() => null);
+  for (const n of ['intro', 'introfx', 'flip1', 'flip2', 'flip3', 'cover', 'spark', 'tick']) raw[n] = fetch(`audio/${n}.mp3`).then(r => r.arrayBuffer()).catch(() => null);
   const load = n => buf[n] ||= raw[n].then(a => a && new Promise((ok, no) => ctx.decodeAudioData(a, ok, no))).catch(() => null);
   return {
     wake() {
@@ -30,7 +31,7 @@ const Sfx = (() => {
       if (!ctx) return; const t0 = performance.now(), b = await load(n); if (!b) return;
       const s = ctx.createBufferSource(), v = ctx.createGain(); s.buffer = b; v.gain.value = g; s.connect(v);
       if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; v.connect(p); p.connect(out); } else v.connect(out);
-      s.start(0, Math.max(0, at + (at || n === 'intro' ? (performance.now() - t0) / 1000 : 0)));
+      s.start(0, Math.max(0, at + (at || n.startsWith('intro') ? (performance.now() - t0) / 1000 : 0)));
       return { stop(d = .5) { const t = ctx.currentTime; v.gain.setValueAtTime(v.gain.value, t); v.gain.linearRampToValueAtTime(0, t + d); s.stop(t + d + .05); } };
     },
     get on() { return on; },
@@ -40,36 +41,44 @@ const Sfx = (() => {
 
 /* ───────── the song, through YouTube's official player ───────── */
 const Tune = (() => {
-  let p, ready = false, want = false, muted = false, vol = 40, tgt = 40, state = -1, dead = false; const box = $('#tune'), btn = $('#bMusic');
+  let p, ready = false, cur = null, muted = false, vol = 78, tgt = 78, rate = 1.6, state = -1, dead = false, noWish = false; const box = $('#tune'), btn = $('#bMusic');
   window.onYouTubeIframeAPIReady = () => {
     p = new YT.Player('yt', {
-      videoId: SONG, width: '100%', height: '100%', playerVars: { playsinline: 1, controls: 1, rel: 0, loop: 1, playlist: SONG, modestbranding: 1, iv_load_policy: 3, origin: location.origin },
+      videoId: WISH, width: '100%', height: '100%', playerVars: { playsinline: 1, controls: 1, rel: 0, start: Math.floor(WISH_AT), iv_load_policy: 3, origin: location.origin },
       events: {
-        onReady() { ready = true; const f = p.getIframe(); f.title = 'A Whole New World — YouTube'; p.setVolume(vol); if (want) go(); },
-        onStateChange(e) { state = e.data; if (state === 1) { box.classList.remove('ask'); setBig(false, true); } if (state === 0) { p.seekTo(0); p.playVideo(); } paint(); },
-        onError() { dead = true; box.classList.add('gone'); btn.disabled = true; btn.style.opacity = .35; }
+        onReady() { ready = true; p.getIframe().title = 'เพลงประกอบ — YouTube'; if (cur) load(); },
+        onStateChange(e) { state = e.data; if (state === 1) { box.classList.remove('ask'); setBig(false, true); } if (state === 0 && cur === SONG) { p.seekTo(0); p.playVideo(); } paint(); },
+        onError() { if (cur !== SONG) { noWish = true; return; } dead = true; box.classList.add('gone'); btn.disabled = true; btn.style.opacity = .35; }
       }
     });
   };
   const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.async = true; s.onerror = () => { dead = true; box.classList.add('gone'); }; document.head.append(s);
-  const go = () => { try { p.unMute(); p.setVolume(vol); p.playVideo(); } catch {} };
+  const load = () => { try { state = -1; mark = [0, 0]; muted ? p.mute() : p.unMute(); p.setVolume(vol); p.loadVideoById({ videoId: cur, startSeconds: cur === SONG ? SONG_AT : WISH_AT - .3 }); } catch {} };
   const live = () => state === 1 || state === 3;
   const paint = () => btn.setAttribute('aria-pressed', String(!muted && live()));
   let auto = false; const setBig = (b, onlyAuto) => { if (onlyAuto && !auto) return; auto = false; box.classList.toggle('big', b); };
-  setInterval(() => { if (Math.abs(vol - tgt) > .5) { vol += Math.sign(tgt - vol) * Math.min(1.6, Math.abs(tgt - vol)); if (ready && !muted) p.setVolume(vol); } }, 60);
+  setInterval(() => { if (Math.abs(vol - tgt) > .5) { vol += Math.sign(tgt - vol) * Math.min(rate, Math.abs(tgt - vol)); if (ready && !muted) p.setVolume(vol); } }, 60);
   $('#tuneBig').onclick = () => setBig(!box.classList.contains('big'));
+  // the player reports its position a few times a second; run a clock between reports
+  let mark = [0, 0]; const now = () => { if (!ready || state !== 1) return 0; const t = p.getCurrentTime() || 0; if (t !== mark[0]) mark = [t, performance.now()]; return t ? t + Math.min(.6, (performance.now() - mark[1]) / 1000) : 0; };
+  const use = id => { if (cur === id || dead) return; cur = id; if (ready) load(); };
   return {
-    start() { want = true; if (ready) go(); },
-    level(v) { tgt = v; },
+    wish() { vol = tgt = 64; use(WISH); },
+    // seconds into the opening according to the orchestra, or null when it is not playing
+    beat() { if (cur !== WISH || noWish) return null; const t = now(); return t > WISH_AT - 1.5 && t < 31 ? t - WISH_AT : null; },
+    get noWish() { return dead || noWish; },
+    fade() { if (cur === WISH) { rate = 9; tgt = 0; } },
+    song() { if (cur === SONG) return; vol = 74; tgt = 92; rate = 1.6; use(SONG); },
+    hush() { if (cur === WISH && ready) try { p.stopVideo(); } catch {} },
     // some phones refuse to start a YouTube video by script: point the reader to its own play button
-    check() { if (!dead && want && !live() && !muted) { box.classList.add('ask'); box.classList.add('big'); auto = true; } },
+    check() { if (!dead && cur && !live() && !muted) { box.classList.add('ask'); box.classList.add('big'); auto = true; } },
     toggle() {
       if (!ready || dead) return;
       if (!live()) { muted = false; p.unMute(); p.setVolume(vol); p.playVideo(); setTimeout(() => this.check(), 1800); }
       else if (muted) { muted = false; p.unMute(); p.setVolume(vol); } else { muted = true; p.mute(); }
       paint();
     },
-    get info() { return { ready, state, muted, dead, vol }; }
+    get info() { return { ready, state, muted, dead, noWish, vol, cur, t: ready && p.getCurrentTime ? p.getCurrentTime() : 0 }; }
   };
 })();
 
@@ -210,7 +219,7 @@ const Book = (() => {
     Sheet.draw({ ...base, n, c: C, sc: (cp + Math.PI * R) / 2, R, glow: Math.min(1, cp / 60) }); t.tip = [ox + t.sg * P[0], oy + P[1]];
   }
   function sparks(t, n) { if (!t.tip || calm) return; const hh = t.hard ? H * .9 : H * .7; for (let i = 0; i < n; i++) Fx.add({ x: t.tip[0] + (Math.random() - .5) * 14, y: clamp(t.tip[1] + (Math.random() - .5) * hh, cy - H / 2, cy + H / 2), vx: (Math.random() - .5) * 70 + t.dir * 46, vy: -20 - Math.random() * 60, g: 95, life: .6 + Math.random() * .9, r: 2.5 + Math.random() * 6, s: Math.random() < .25 ? 1 : Math.random() < .25 ? 2 : 0 }); }
-  function animate(done, ms) { const t = turn; if (!t) return; const from = [...t.P], end = (done !== t.rev) ? -W : W; const dist = Math.abs(end - from[0]) / (2 * W); const T = Math.max(240, (ms || (t.hard ? 1250 : 960)) * Math.sqrt(dist)); t.a = { t0: performance.now(), T, from, to: [end, t.C[1]], lift: t.C[1] > 0 ? -1 : 1, done, big: dist }; if (done && !t.snd) { t.snd = true; const pan = one ? 0 : -t.dir * .2; t.hard ? Sfx.play('cover', .55, 0, pan) : Sfx.play('flip' + (1 + Math.random() * 3 | 0), .5, 0, pan); } }
+  function animate(done, ms) { const t = turn; if (!t) return; const from = [...t.P], end = (done !== t.rev) ? -W : W; const dist = Math.abs(end - from[0]) / (2 * W); const T = Math.max(240, (ms || (t.hard ? 1250 : 960)) * Math.sqrt(dist)); t.a = { t0: performance.now(), T, from, to: [end, t.C[1]], lift: t.C[1] > 0 ? -1 : 1, done, big: dist }; if (done && !t.snd) { t.snd = true; const pan = one ? 0 : -t.dir * .2; t.hard ? Sfx.play('cover', .38, 0, pan) : Sfx.play('flip' + (1 + Math.random() * 3 | 0), .35, 0, pan); } }
   function finish(now) { const t = turn; if (!t) return; if (now && !t.a) t.a = { done: prog(t) > .5 }; const d = t.a.done; turn = null; if (d) s += t.dir; shownL = shownR = undefined; Promise.resolve().then(() => 0); rest(); requestAnimationFrame(() => { if (!turn) Sheet.clear(); }); if (d && t.hard && !calm) flash(); t.then?.(); }
   function flash() { Fx.burst(cx, cy, 46, 380); }
   function tick(now) { const t = turn; if (!t) return; if (t.a) { const a = t.a, u = clamp((now - a.t0) / a.T), e = u < .5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2, k = a.big < .6 ? 1 - (1 - u) ** 3 : lerp(e, u * u * (3 - 2 * u), .45); t.P = [lerp(a.from[0], a.to[0], k), lerp(a.from[1], a.to[1], k) + a.lift * Math.sin(Math.PI * k) * H * .10 * a.big]; draw(); if (u > .06 && u < .94) sparks(t, 2); if (u >= 1) finish(); } else draw(); }
@@ -249,7 +258,7 @@ const Lens = (() => {
   function show(n) { p = clamp(n, 1, N); el.querySelector('.ln').textContent = `หน้า ${p} / ${N}`; el.querySelector('.lp').disabled = p === 1; el.querySelector('.lx').disabled = p === N; im.src = url(p, 0); im.alt = `หน้า ${p}`; const i = new Image(), q = p; i.src = url(p, 1); i.decode().then(() => { if (p === q) im.src = i.src; }).catch(() => {}); }
   function open(n, cx, cy) { back = document.activeElement; w = 900; h = 1200; im.style.width = w + 'px'; im.style.height = h + 'px'; el.hidden = false; show(n); k = VW < 760 ? VW * 1.32 / w : Math.min(1.35, VW * .8 / w); x = (VW - w * k) / 2; y = VW < 760 ? -h * k * .16 : 40; put(); el.querySelector('.x').focus({ preventScroll: true }); }
   const close = () => { el.hidden = true; pts.clear(); Book.jump(p); back?.focus?.({ preventScroll: true }); };
-  const step = d => { if (p + d < 1 || p + d > N) return; show(p + d); y = VW < 760 ? -h * k * .16 : 40; put(); Sfx.play('flip' + (1 + Math.random() * 3 | 0), .4); };
+  const step = d => { if (p + d < 1 || p + d > N) return; show(p + d); y = VW < 760 ? -h * k * .16 : 40; put(); Sfx.play('flip' + (1 + Math.random() * 3 | 0), .28); };
   pan.addEventListener('pointerdown', e => { pan.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); g = null; });
   pan.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; const o = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 1) { x += e.clientX - o[0]; y += e.clientY - o[1]; put(); } else { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (g) { x += m[0] - g.m[0]; y += m[1] - g.m[1]; zoom(k * d / g.d, ...m); } g = { d, m }; } });
   let lt = 0; const up = e => { pts.delete(e.pointerId); g = null; if (e.type === 'pointerup') { if (e.timeStamp - lt < 280) zoom(k > VW * 1.6 / w ? VW * 1.0 / w : k * 1.8, e.clientX, e.clientY); lt = e.timeStamp; } }; pan.addEventListener('pointerup', up); pan.addEventListener('pointercancel', up);
@@ -271,28 +280,34 @@ let phase = 'gate', introSnd = null, introStart = 0;
 function toBook(quick) {
   if (phase === 'book') return; phase = 'book'; introSnd && quick && introSnd.stop(.6);
   B.classList.remove('film', 'born', 'named', 'gate', 'up'); $('#gate').classList.add('off'); setTimeout(() => { $('#gate').remove(); film.pause(); film.removeAttribute('src'); film.load(); film.style.display = 'none'; }, 1000);
-  Tune.level(62); setTimeout(() => Tune.check(), 2600);
+  Tune.song(); setTimeout(() => Tune.check(), 3200);
   if (quick) { arrive(); }
 }
 let arrived = false;
 function arrive() { if (arrived) return; arrived = true; const b = Book.el; b.classList.add('arrive'); setTimeout(() => { b.classList.remove('arrive'); if (Book.s === 0 && !Book.busy) Book.go(1, 1500); }, 1950); }
 async function begin() {
-  if (phase !== 'gate') return; phase = 'wait'; Sfx.wake(); Tune.start(); $('#gate').classList.add('lit'); Sfx.play('spark', .5); const r = $('#lamp').getBoundingClientRect(); Fx.burst(r.left + r.width * .5, r.top + r.height * .35, 90, 330);
+  if (phase !== 'gate') return; phase = 'wait'; Sfx.wake(); calm ? Tune.song() : Tune.wish(); $('#gate').classList.add('lit'); Sfx.play('spark', .5); const r = $('#lamp').getBoundingClientRect(); Fx.burst(r.left + r.width * .5, r.top + r.height * .35, 90, 330);
   if (calm) return setTimeout(() => toBook(true), 500);
   try { film.play().then(() => { if (phase === 'wait') { film.pause(); film.currentTime = 0; } }).catch(() => {}); } catch {}
   const ok = await Promise.race([new Promise(res => { const c = () => film.readyState >= 4 && res(true); c(); film.addEventListener('canplaythrough', () => res(true), { once: true }); const iv = setInterval(() => { c(); }, 150); setTimeout(() => clearInterval(iv), 9000); }), new Promise(res => film.addEventListener('error', () => res(false), { once: true })), new Promise(res => setTimeout(() => res(film.readyState >= 3), 8500))]);
   await new Promise(res => setTimeout(res, 420)); if (phase !== 'wait') return; if (!ok) return toBook(true);
+  // let the orchestra lead: the film starts on its beat. No answer in time → the film plays with its own full soundtrack
+  const cue = performance.now(); let led = false;
+  while (performance.now() - cue < 4500 && !Tune.noWish) { const b = Tune.beat(); if (b !== null && b > -.06) { led = true; break; } await new Promise(res => setTimeout(res, 16)); }
+  if (phase !== 'wait') return; if (!led) Tune.hush();
   phase = 'film'; B.classList.add('film'); B.classList.remove('gate');
+  if (led) { const b = Tune.beat(); if (b > .15) film.currentTime = Math.min(b + .05, 2); }
   try { await film.play(); } catch { return toBook(true); }
-  $('#gate').classList.add('off'); introStart = performance.now(); Sfx.play('intro', .8, film.currentTime).then(x => { introSnd = x; if (phase === 'book' && !arrived) x?.stop(.2); });
+  $('#gate').classList.add('off'); introStart = performance.now(); Sfx.play(led ? 'introfx' : 'intro', led ? .32 : .8, film.currentTime).then(x => { introSnd = x; if (phase === 'book' && !arrived) x?.stop(.2); });
 }
 function introTick() {
   if (phase !== 'film') return; const t = film.currentTime;
+  const b = Tune.beat(); if (b !== null && t < 9) { const d = b - t; film.playbackRate = Math.abs(d) < .05 || Math.abs(d) > 1.5 ? 1 : 1 + clamp(d * .5, -.08, .08); window.__drift = d; } else film.playbackRate = 1;
   if (t > 7.05) B.classList.add('named'); if (t > 8.45) B.classList.add('up');
   if (t > 9.36 && !B.classList.contains('born')) { B.classList.add('born'); arrive(); B.classList.add('settle'); }
   if (t > 9.5) { B.classList.remove('film', 'named', 'up'); phase = 'tail'; B.classList.add('tail'); }
 }
-function tailTick() { if (phase !== 'tail') return; if (film.ended || film.currentTime > 10.9 || performance.now() - introStart > 16000) { B.classList.remove('tail', 'settle', 'born'); toBook(false); } }
+function tailTick() { if (phase !== 'tail') return; if (film.currentTime > 9.95) Tune.fade(); if (film.currentTime > 10.4) Tune.song(); if (film.ended || film.currentTime > 10.9 || performance.now() - introStart > 16000) { B.classList.remove('tail', 'settle', 'born'); toBook(false); } }
 $('#lamp').onclick = begin; $('#gate').addEventListener('click', e => { if (e.target.id === 'gate') begin(); });
 $('#skip').onclick = () => { toBook(true); Sfx.play('spark', .4); };
 
