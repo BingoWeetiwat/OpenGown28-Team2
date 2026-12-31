@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Open Gown 28 ทีม 2</title>
+<meta name="description" content="A Whole New World — เปิดอ่านหนังสือของทีม 2">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#120a2e">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Open Gown 28 ทีม 2">
+<meta property="og:description" content="A Whole New World — แตะตะเกียงแล้วเปิดหนังสือได้เลย">
+<meta property="og:image" content="https://bingoweetiwat.github.io/OpenGown28-Team2/og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:url" content="https://bingoweetiwat.github.io/OpenGown28-Team2/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<link rel="preload" href="fonts/BerkshireSwash-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body class="gate">
+<div id="bg" aria-hidden="true"></div>
+<canvas id="back" aria-hidden="true"></canvas>
+<div class="vine l" aria-hidden="true"></div><div class="vine r" aria-hidden="true"></div>
+
+<main id="stage">
+  <div id="book" aria-label="หนังสือของทีม 2">
+    <div id="board" aria-hidden="true"></div>
+    <div class="edge l" aria-hidden="true"></div><div class="edge r" aria-hidden="true"></div>
+    <div class="slot l"><img id="imL" alt="" draggable="false"></div>
+    <div class="slot r"><img id="imR" alt="" draggable="false"></div>
+  </div>
+</main>
+<canvas id="gl" aria-hidden="true"></canvas>
+
+<video id="film" muted playsinline webkit-playsinline preload="auto" disablepictureinpicture aria-hidden="true"></video>
+<canvas id="front" aria-hidden="true"></canvas>
+
+<header id="title">
+  <p class="sub">A Whole New World</p>
+  <h1><span class="og">Open Gown 28</span> <span class="team">ทีม <b>2</b></span></h1>
+</header>
+
+<nav id="bar" aria-label="ควบคุมหนังสือ">
+  <div class="turn">
+    <button id="prev" aria-label="หน้าก่อน"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button>
+    <div class="track"><input id="seek" type="range" min="0" max="15" value="0" step="1" aria-label="เลื่อนไปหน้า"><output id="num">ปก</output></div>
+    <button id="next" aria-label="หน้าถัดไป"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button>
+  </div>
+  <div class="tools">
+    <button id="bAll" title="ดูทุกหน้า" aria-label="ดูทุกหน้า"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="7"/><rect x="13.5" y="4" width="6.5" height="7"/><rect x="4" y="13.5" width="6.5" height="7"/><rect x="13.5" y="13.5" width="6.5" height="7"/></svg></button>
+    <button id="bZoom" title="ขยายอ่าน" aria-label="ขยายอ่าน"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M10.5 7.5v6M7.5 10.5h6"/></svg></button>
+    <button id="bFull" title="เต็มจอ" aria-label="เต็มจอ"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button id="bFx" title="เสียงเอฟเฟกต์" aria-label="เสียงเอฟเฟกต์" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9zM19 16v4M17 18h4"/><path class="x" d="M4 4l16 16"/></svg></button>
+    <button id="bMusic" title="เปิด/ปิดเพลง" aria-label="เปิดหรือปิดเพลง" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v11.5"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/><path class="x" d="M4 4l16 16"/></svg><span>เพลง</span></button>
+  </div>
+</nav>
+
+<aside id="tune" aria-label="เพลง A Whole New World จาก YouTube"><div id="yt"></div><button id="tuneBig" aria-label="ขยายหรือย่อวิดีโอเพลง"><svg viewBox="0 0 24 24"><path d="M13 4h7v7M11 20H4v-7M20 4l-7 7M4 20l7-7"/></svg></button><p id="tuneHint">แตะ ▶ ในวิดีโอเพื่อเปิดเพลง</p></aside>
+
+<button id="genie" aria-label="ถูตะเกียงวิเศษ" title="ถูตะเกียงดูสิ"><img src="img/lamp.webp" alt=""></button>
+
+<section id="gate" aria-label="เริ่มต้น">
+  <p class="g1">A Whole New World</p>
+  <button id="lamp" aria-label="แตะตะเกียงเพื่อเปิดหนังสือ"><i></i><img src="img/lamp.webp" alt="ตะเกียงวิเศษ"></button>
+  <p class="g2">แตะตะเกียงวิเศษ</p>
+</section>
+<button id="skip">ข้าม</button>
+
+<section id="all" hidden aria-label="ทุกหน้า"><div class="head"><h2>เลือกหน้า</h2><button class="x" aria-label="ปิด"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div><div class="grid"></div></section>
+<section id="lens" hidden aria-label="ขยายอ่าน"><div class="pan"><img alt="" draggable="false"></div>
+  <div class="lbar"><button class="lp" aria-label="หน้าก่อน"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button><button class="lo" aria-label="ย่อ"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><span class="ln"></span><button class="li" aria-label="ขยาย"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button><button class="lx" aria-label="หน้าถัดไป"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button></div>
+  <button class="x" aria-label="ปิด"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></section>
+<noscript><style>#gate,#bar,#tune,#genie,#skip{display:none}</style></noscript>
+<script src="app.js?v=1"></script>
+</body>
+</html>
