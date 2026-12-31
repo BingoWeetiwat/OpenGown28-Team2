@@ -41,7 +41,7 @@ const Sfx = (() => {
 
 /* ───────── the song, through YouTube's official player ───────── */
 const Tune = (() => {
-  let p, ready = false, cur = null, muted = false, vol = 78, tgt = 78, rate = 1.6, state = -1, dead = false, noWish = false; const box = $('#tune'), btn = $('#bMusic');
+  let p, ready = false, cur = null, muted = false, vol = 78, tgt = 78, rate = 1.6, state = -1, dead = false, noWish = false, held = false; const box = $('#tune'), btn = $('#bMusic');
   window.onYouTubeIframeAPIReady = () => {
     p = new YT.Player('yt', {
       videoId: WISH, width: '100%', height: '100%', playerVars: { playsinline: 1, controls: 1, rel: 0, start: Math.floor(WISH_AT), iv_load_policy: 3, origin: location.origin },
@@ -66,6 +66,9 @@ const Tune = (() => {
     wish() { vol = tgt = 64; use(WISH); },
     // seconds into the opening according to the orchestra, or null when it is not playing
     beat() { if (cur !== WISH || noWish) return null; const t = now(); return t > WISH_AT - 1.5 && t < 31 ? t - WISH_AT : null; },
+    // slow connection: hold the orchestra on its first beat until the film has loaded
+    hold() { if (cur !== WISH || !ready || held) return; held = true; p.pauseVideo(); },
+    resume() { if (!held) return; held = false; mark = [0, 0]; p.seekTo(WISH_AT - .25, true); p.playVideo(); },
     get noWish() { return dead || noWish; },
     fade() { if (cur === WISH) { rate = 9; tgt = 0; } },
     song() { if (cur === SONG) return; vol = 74; tgt = 92; rate = 1.6; use(SONG); },
@@ -289,8 +292,10 @@ async function begin() {
   if (phase !== 'gate') return; phase = 'wait'; Sfx.wake(); calm ? Tune.song() : Tune.wish(); $('#gate').classList.add('lit'); Sfx.play('spark', .5); const r = $('#lamp').getBoundingClientRect(); Fx.burst(r.left + r.width * .5, r.top + r.height * .35, 90, 330);
   if (calm) return setTimeout(() => toBook(true), 500);
   try { film.play().then(() => { if (phase === 'wait') { film.pause(); film.currentTime = 0; } }).catch(() => {}); } catch {}
-  const ok = await Promise.race([new Promise(res => { const c = () => film.readyState >= 4 && res(true); c(); film.addEventListener('canplaythrough', () => res(true), { once: true }); const iv = setInterval(() => { c(); }, 150); setTimeout(() => clearInterval(iv), 9000); }), new Promise(res => film.addEventListener('error', () => res(false), { once: true })), new Promise(res => setTimeout(() => res(film.readyState >= 3), 8500))]);
-  await new Promise(res => setTimeout(res, 420)); if (phase !== 'wait') return; if (!ok) return toBook(true);
+  const hv = setInterval(() => { if (film.readyState < 4 && Tune.beat() > -.06 && Tune.beat() !== null) Tune.hold(); }, 40);
+  const ok = await Promise.race([new Promise(res => { const c = () => film.readyState >= 4 && res(true); c(); film.addEventListener('canplaythrough', () => res(true), { once: true }); const iv = setInterval(() => { c(); }, 150); setTimeout(() => clearInterval(iv), 15500); }), new Promise(res => film.addEventListener('error', () => res(false), { once: true })), new Promise(res => setTimeout(() => res(film.readyState >= 3), 15000))]);
+  clearInterval(hv); if (ok) Tune.resume(); else return phase === 'wait' && toBook(true);
+  if (Tune.beat() === null) await new Promise(res => setTimeout(res, 300)); if (phase !== 'wait') return;
   // let the orchestra lead: the film starts on its beat. No answer in time → the film plays with its own full soundtrack
   const cue = performance.now(); let led = false;
   while (performance.now() - cue < 4500 && !Tune.noWish) { const b = Tune.beat(); if (b !== null && b > -.06) { led = true; break; } await new Promise(res => setTimeout(res, 16)); }
@@ -298,11 +303,16 @@ async function begin() {
   phase = 'film'; B.classList.add('film'); B.classList.remove('gate');
   if (led) { const b = Tune.beat(); if (b > .15) film.currentTime = Math.min(b + .05, 2); }
   try { await film.play(); } catch { return toBook(true); }
+  if (led) { const b = Tune.beat(); if (b !== null && b - film.currentTime > .1) film.currentTime = b + .05; }
   $('#gate').classList.add('off'); introStart = performance.now(); Sfx.play(led ? 'introfx' : 'intro', led ? .32 : .8, film.currentTime).then(x => { introSnd = x; if (phase === 'book' && !arrived) x?.stop(.2); });
 }
+let offAt = 0, trued = false;
 function introTick() {
   if (phase !== 'film') return; const t = film.currentTime;
-  const b = Tune.beat(); if (b !== null && t < 9) { const d = b - t; film.playbackRate = Math.abs(d) < .05 || Math.abs(d) > 1.5 ? 1 : 1 + clamp(d * .5, -.08, .08); window.__drift = d; } else film.playbackRate = 1;
+  // only a real stall is worth a jump (changing playbackRate makes Safari skip)
+  const b = Tune.beat(), ms = performance.now(), off = b !== null && t < 8.6 && !film.seeking && Math.abs(b - t) > .4;
+  if (!trued && b !== null && t > .7) { trued = true; if (t < 1.8 && Math.abs(b - t) > .12) film.currentTime = b + .05; } // still in the clouds: line up once
+  if (!off) offAt = ms; else if (ms - offAt > 500) { offAt = ms + 1500; film.currentTime = b + .08; }
   if (t > 7.05) B.classList.add('named'); if (t > 8.45) B.classList.add('up');
   if (t > 9.36 && !B.classList.contains('born')) { B.classList.add('born'); arrive(); B.classList.add('settle'); }
   if (t > 9.5) { B.classList.remove('film', 'named', 'up'); phase = 'tail'; B.classList.add('tail'); }
